@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>УВМ - Web версия</title>
+    <link rel="stylesheet" href="https://pyscript.net/releases/2024.1.1/core.css">
+    <script type="module" src="https://pyscript.net/releases/2024.1.1/core.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 20px;
+        }
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+        .panel {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .panel h2 {
+            color: #333;
+            margin-top: 0;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+        textarea, pre {
+            width: 100%;
+            min-height: 300px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            background: #f8f9fa;
+            resize: vertical;
+            margin-bottom: 15px;
+            box-sizing: border-box;
+        }
+        pre {
+            overflow: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        .button-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 20px 0;
+        }
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+        button:active {
+            transform: translateY(0);
+        }
+        button.secondary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .status {
+            margin: 20px 0;
+            padding: 15px;
+            background: #e8f5e9;
+            border-radius: 8px;
+            border-left: 5px solid #4CAF50;
+        }
+        .status.error {
+            background: #ffebee;
+            border-left-color: #f44336;
+        }
+        .memory-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .memory-cell {
+            background: #f5f5f5;
+            padding: 10px;
+            border-radius: 6px;
+            text-align: center;
+            font-family: monospace;
+            border: 1px solid #ddd;
+        }
+        .memory-address {
+            font-size: 12px;
+            color: #666;
+        }
+        .memory-value {
+            font-size: 16px;
+            font-weight: bold;
+            color: #333;
+        }
+        .registers {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .register {
+            background: #e3f2fd;
+            padding: 10px;
+            border-radius: 6px;
+            text-align: center;
+        }
+        .logo {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .logo svg {
+            width: 80px;
+            height: 80px;
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1));
+        }
+    </style>
+</head>
+<body>
+    <div class="logo">
+        <svg viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="45" fill="#667eea" opacity="0.2"/>
+            <rect x="30" y="30" width="40" height="40" fill="white" rx="8"/>
+            <text x="50" y="55" text-anchor="middle" fill="#667eea" font-size="24" font-weight="bold">УВМ</text>
+        </svg>
+    </div>
+    
+    <div class="header">
+        <h1>📟 Учебная Виртуальная Машина</h1>
+        <p>Web версия - выполнение программ УВМ прямо в браузере</p>
+    </div>
+    
+    <div class="container">
+        <div class="panel">
+            <h2>Исходный код (CSV формат)</h2>
+            <textarea id="code" rows="15">op,B,C,D
+LDC,100,1,
+LDC,101,2,
+LDC,102,3,
+LDC,103,4,
+LDC,104,5,
+LDC,105,6,
+LDC,106,7,
+LDC,59,10,
+ST,150,10,
+LDC,0,20,
+LDC,7,21,
+LDC,1,22,
+LD,0,1,30,
+OR,30,30,150,
+ST,0,1,30,
+ADD,1,22,1,
+ADD,20,22,20,
+SUB,21,22,21,
+LD,0,21,31,
+ST,0,31</textarea>
+            
+            <div class="button-group">
+                <button id="run-btn" py-click="run_program">
+                    <span>▶</span> Выполнить
+                </button>
+                <button id="step-btn" py-click="step_program">
+                    <span>⏭</span> Шаг
+                </button>
+                <button id="reset-btn" py-click="reset_vm">
+                    <span>🔄</span> Сброс
+                </button>
+                <button id="example-btn" py-click="load_example">
+                    <span>📋</span> Пример
+                </button>
+            </div>
+            
+            <div class="status" id="status">Готов к выполнению</div>
+        </div>
+        
+        <div class="panel">
+            <h2>Вывод программы</h2>
+            <pre id="output">Здесь будет вывод выполнения программы...</pre>
+            
+            <h2>Регистры (R0-R15)</h2>
+            <div class="registers" id="registers">
+                <!-- Регистры будут заполнены через PyScript -->
+            </div>
+            
+            <h2>Память (адреса 100-116)</h2>
+            <div class="memory-grid" id="memory">
+                <!-- Память будет заполнена через PyScript -->
+            </div>
+        </div>
+    </div>
+    
+    <py-script>
+import csv
+import io
+import json
+
+# =============================
+# Вспомогательные функции
+# =============================
+def set_bits(value, start, end, field):
+    """Вставить field в value в биты [start..end]."""
+    width = end - start + 1
+    mask = ((1 << width) - 1) << start
+    return (value & ~mask) | ((field & ((1 << width) - 1)) << start)
+
+def get_bits(value, start, end):
+    """Извлечь биты [start..end] из value."""
+    width = end - start + 1
+    return (value >> start) & ((1 << width) - 1)
+
+# =============================
+# Константы и структуры
+# =============================
+OP_BY_NAME = {
+    'LDC': 227,
+    'LD': 143,
+    'ST': 3,
+    'OR': 48,
+    'ADD': 200,
+    'SUB': 201,
+}
+NAME_BY_OP = {v: k for k, v in OP_BY_NAME.items()}
+
+class Assembler:
+    def parse_csv(self, csv_content):
+        """Парсинг CSV формата."""
+        import io
+        ir = []
+        reader = csv.DictReader(io.StringIO(csv_content))
+        
+        for row in reader:
+            op = row.get('op', '').upper()
+            if op not in OP_BY_NAME and op not in ['LABEL', '']:
+                continue
+            
+            if op in OP_BY_NAME:
+                A = OP_BY_NAME[op]
+                B = int(row.get('B', 0))
+                C = row.get('C')
+                D = row.get('D')
+                
+                size = 5 if op in ['ST', 'OR'] else 4
+                
+                ir.append({
+                    'A': A, 'B': B, 
+                    'C': int(C) if C and C.strip() else None,
+                    'D': int(D) if D and D.strip() else None,
+                    'size': size,
+                    'op_name': op
+                })
+        
+        return ir
+    
+    def encode_one(self, instr):
+        """Кодирование одной инструкции."""
+        A = instr['A']
+        B = instr['B']
+        C = instr.get('C', 0) or 0
+        D = instr.get('D', 0) or 0
+        
+        if A == 227:  # LDC
+            value = 0
+            value = set_bits(value, 0, 7, A)
+            value = set_bits(value, 8, 26, B)
+            value = set_bits(value, 27, 30, C)
+            return value.to_bytes(4, 'little')
+        
+        elif A == 143:  # LD
+            value = 0
+            value = set_bits(value, 0, 7, A)
+            value = set_bits(value, 8, 20, B)
+            value = set_bits(value, 21, 24, C)
+            value = set_bits(value, 25, 28, D)
+            return value.to_bytes(4, 'little')
+        
+        elif A == 3:  # ST
+            value = 0
+            value = set_bits(value, 0, 7, A)
+            value = set_bits(value, 8, 28, B)
+            value = set_bits(value, 29, 32, C)
+            return value.to_bytes(5, 'little')
+        
+        elif A == 48:  # OR
+            value = 0
+            value = set_bits(value, 0, 7, A)
+            value = set_bits(value, 8, 11, B)
+            value = set_bits(value, 12, 15, C)
+            value = set_bits(value, 16, 36, D)
+            return value.to_bytes(5, 'little')
+        
+        elif A == 200:  # ADD
+            return bytes([A, B, C, D])
+        
+        elif A == 201:  # SUB
+            return bytes([A, B, C, D])
+        
+        return bytes()
+    
+    def encode(self, ir_list):
+        """Кодирование списка инструкций."""
+        out = bytearray()
+        for instr in ir_list:
+            out += self.encode_one(instr)
+        return bytes(out)
+
+class UVM:
+    def __init__(self, data_mem_size=65536, reg_count=32):
+        self.code = b''
+        self.pc = 0
+        self.data = [0] * data_mem_size
+        self.reg = [0] * reg_count
+        self.halted = False
+        self.asm = Assembler()
+        self.steps = 0
+    
+    def load_code(self, code):
+        """Загрузка кода в ВМ."""
+        self.code = bytes(code)
+        self.pc = 0
+        self.halted = False
+        self.steps = 0
+    
+    def reset(self):
+        """Сброс состояния ВМ."""
+        self.pc = 0
+        self.halted = False
+        self.reg = [0] * len(self.reg)
+        self.data = [0] * len(self.data)
+        self.steps = 0
+    
+    def fetch_instr(self):
+        """Извлечение следующей инструкции."""
+        if self.pc >= len(self.code):
+            return None
+        
+        if self.pc < len(self.code):
+            A = self.code[self.pc]
+            
+            # Определяем размер инструкции
+            if A in [3, 48]:  # 5-байтовые
+                if self.pc + 5 <= len(self.code):
+                    instr = self.code[self.pc:self.pc+5]
+                    self.pc += 5
+                    return instr
+            elif A in [227, 143]:  # 4-байтовые
+                if self.pc + 4 <= len(self.code):
+                    instr = self.code[self.pc:self.pc+4]
+                    self.pc += 4
+                    return instr
+            elif A in [200, 201]:  # 4-байтовые (ADD/SUB)
+                if self.pc + 4 <= len(self.code):
+                    instr = self.code[self.pc:self.pc+4]
+                    self.pc += 4
+                    return instr
+        
+        return None
+    
+    def step(self):
+        """Выполнение одной инструкции."""
+        if self.halted:
+            return False
+        
+        instr_bytes = self.fetch_instr()
+        if not instr_bytes:
+            self.halted = True
+            return False
+        
+        self.steps += 1
+        
+        # Обработка простых инструкций (ADD/SUB)
+        if len(instr_bytes) == 4 and instr_bytes[0] in [200, 201]:
+            A = instr_bytes[0]
+            B = instr_bytes[1]
+            C = instr_bytes[2]
+            D = instr_bytes[3]
+            
+            if A == 200:  # ADD
+                if B < len(self.reg) and C < len(self.reg):
+                    self.reg[B] = (self.reg[B] + self.reg[C]) & 0xFFFFFFFF
+            elif A == 201:  # SUB
+                if B < len(self.reg) and C < len(self.reg):
+                    self.reg[B] = (self.reg[B] - self.reg[C]) & 0xFFFFFFFF
+            return True
+        
+        # Декодирование сложных инструкций
+        if len(instr_bytes) == 4:
+            value = int.from_bytes(instr_bytes, 'little')
+            A = get_bits(value, 0, 7)
+            
+            if A == 227:  # LDC
+                B = get_bits(value, 8, 26)
+                C = get_bits(value, 27, 30)
+                if C < len(self.reg):
+                    self.reg[C] = B
+            
+            elif A == 143:  # LD
+                B = get_bits(value, 8, 20)
+                C = get_bits(value, 21, 24)
+                D = get_bits(value, 25, 28)
+                if C < len(self.reg) and D < len(self.reg):
+                    addr = self.reg[C] + B
+                    if 0 <= addr < len(self.data):
+                        self.reg[D] = self.data[addr]
+        
+        elif len(instr_bytes) == 5:
+            value = int.from_bytes(instr_bytes, 'little')
+            A = get_bits(value, 0, 7)
+            
+            if A == 3:  # ST
+                B = get_bits(value, 8, 28)
+                C = get_bits(value, 29, 32)
+                if C < len(self.reg):
+                    if 0 <= B < len(self.data):
+                        self.data[B] = self.reg[C]
+            
+            elif A == 48:  # OR
+                B = get_bits(value, 8, 11)
+                C = get_bits(value, 12, 15)
+                D = get_bits(value, 16, 36)
+                if B < len(self.reg) and C < len(self.reg):
+                    if 0 <= D < len(self.data):
+                        self.reg[B] = self.reg[C] | self.data[D]
+        
+        return True
+    
+    def run(self, max_steps=10000):
+        """Выполнение программы."""
+        steps = 0
+        while not self.halted and steps < max_steps:
+            if not self.step():
+                break
+            steps += 1
+        return steps
+
+# =============================
+# Глобальные переменные
+# =============================
+vm = UVM()
+
+# =============================
+# Функции для работы с интерфейсом
+# =============================
+def update_status(msg, is_error=False):
+    """Обновление статусной строки."""
+    status = Element('status')
+    status.element.className = 'status' + (' error' if is_error else '')
+    status.write(msg)
+
+def update_output(msg):
+    """Обновление вывода программы."""
+    Element('output').write(msg)
+
+def update_registers():
+    """Обновление отображения регистров."""
+    registers_html = ''
+    for i in range(16):
+        value = vm.reg[i]
+        registers_html += f'''
+        <div class="register">
+            <div class="memory-address">R{i}</div>
+            <div class="memory-value">{value}</div>
+        </div>
+        '''
+    Element('registers').write(registers_html)
+
+def update_memory():
+    """Обновление отображения памяти."""
+    memory_html = ''
+    for addr in range(100, 117):
+        value = vm.data[addr] if addr < len(vm.data) else 0
+        memory_html += f'''
+        <div class="memory-cell">
+            <div class="memory-address">{addr}</div>
+            <div class="memory-value">{value}</div>
+        </div>
+        '''
+    Element('memory').write(memory_html)
+
+def update_all():
+    """Обновление всего интерфейса."""
+    update_registers()
+    update_memory()
+
+def run_program():
+    """Запуск программы."""
+    try:
+        code_text = Element('code').value
+        
+        # Парсинг и ассемблирование
+        asm = Assembler()
+        ir = asm.parse_csv(code_text)
+        
+        if not ir:
+            update_status("Ошибка: программа пуста или содержит ошибки", True)
+            return
+        
+        code = asm.encode(ir)
+        
+        # Загрузка и выполнение
+        vm.reset()
+        vm.load_code(code)
+        steps = vm.run()
+        
+        # Формирование вывода
+        output = f"✅ Программа выполнена успешно!\n\n"
+        output += f"📊 Статистика:\n"
+        output += f"• Выполнено инструкций: {steps}\n"
+        output += f"• Размер кода: {len(code)} байт\n"
+        output += f"• Состояние ВМ: {'Остановлена' if vm.halted else 'Готова'}\n\n"
+        
+        output += "📝 Промежуточное представление:\n"
+        for i, instr in enumerate(ir):
+            op_name = NAME_BY_OP.get(instr['A'], f"UNK({instr['A']})")
+            line = f"{i:03}: {op_name} B={instr['B']}"
+            if instr['C'] is not None:
+                line += f", C={instr['C']}"
+            if instr['D'] is not None:
+                line += f", D={instr['D']}"
+            output += line + "\n"
+        
+        update_output(output)
+        update_all()
+        update_status(f"✅ Выполнено: {steps} инструкций")
+        
+    except Exception as e:
+        error_msg = f"❌ Ошибка выполнения:\n{str(e)}"
+        update_output(error_msg)
+        update_status("❌ Ошибка выполнения", True)
+
+def step_program():
+    """Пошаговое выполнение программы."""
+    try:
+        if not vm.code:
+            # Если программа не загружена, загружаем
+            code_text = Element('code').value
+            asm = Assembler()
+            ir = asm.parse_csv(code_text)
+            code = asm.encode(ir)
+            vm.load_code(code)
+        
+        if not vm.halted:
+            vm.step()
+            output = f"🔹 Выполнен шаг #{vm.steps}\n"
+            output += f"PC: {vm.pc}\n"
+            output += f"Состояние: {'Остановлена' if vm.halted else 'Выполняется'}\n\n"
+            
+            # Показываем текущую инструкцию
+            if vm.pc < len(vm.code):
+                instr_byte = vm.code[vm.pc] if vm.pc < len(vm.code) else 0
+                output += f"Следующая инструкция: 0x{instr_byte:02X}\n"
+            
+            update_output(output)
+            update_all()
+            update_status(f"🔹 Шаг {vm.steps}, PC={vm.pc}")
+        else:
+            update_status("✅ Программа завершена")
+            
+    except Exception as e:
+        update_output(f"❌ Ошибка: {e}")
+        update_status("❌ Ошибка выполнения", True)
+
+def reset_vm():
+    """Сброс виртуальной машины."""
+    vm.reset()
+    update_output("🔄 Виртуальная машина сброшена\nГотово к выполнению новой программы.")
+    update_all()
+    update_status("🔄 ВМ сброшена")
+
+def load_example():
+    """Загрузка примера программы."""
+    example_code = """op,B,C,D
+LDC,10,1,
+LDC,20,2,
+LDC,30,3,
+ST,100,1,
+ST,101,2,
+ST,102,3,
+LD,0,1,4,
+OR,4,4,101,
+ST,103,4,
+ADD,1,2,1,
+ST,104,1"""
+    
+    Element('code').value = example_code
+    update_status("📋 Загружен пример программы")
+
+# Инициализация при загрузке страницы
+update_output("🚀 Учебная виртуальная машина готова к работе!\n\n" +
+              "Напишите программу в CSV формате или используйте пример.\n" +
+              "Поддерживаемые команды: LDC, LD, ST, OR, ADD, SUB\n\n" +
+              "Пример программы загружен. Нажмите 'Выполнить' чтобы начать.")
+update_all()
+    </py-script>
+</body>
+</html>
